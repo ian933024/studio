@@ -3,12 +3,42 @@
 
 import { generateQuiz, type GenerateQuizOutput } from '@/ai/flows/generate-quiz';
 
+const fakeQuiz: GenerateQuizOutput = {
+  questions: [
+    {
+      question: 'What is the capital of France?',
+      options: ['Berlin', 'Madrid', 'Paris', 'Rome'],
+      correctAnswer: 'Paris',
+    },
+    {
+      question: 'Which planet is known as the Red Planet?',
+      options: ['Earth', 'Mars', 'Jupiter', 'Venus'],
+      correctAnswer: 'Mars',
+    },
+    {
+      question: 'What is the largest mammal?',
+      options: ['Elephant', 'Blue Whale', 'Giraffe', 'Hippo'],
+      correctAnswer: 'Blue Whale',
+    },
+    {
+      question: 'What is 2 + 2?',
+      options: ['3', '4', '5', '6'],
+      correctAnswer: '4',
+    },
+    {
+      question: 'Which of these is a fruit?',
+      options: ['Carrot', 'Broccoli', 'Tomato', 'Potato'],
+      correctAnswer: 'Tomato',
+    },
+  ],
+};
+
+
 export async function getQuizAction(studentId: number): Promise<GenerateQuizOutput | { error: string }> {
   try {
-    const quiz = await generateQuiz({
-      studentName: `學生 ${studentId}`,
-      currentActivity: '每日簽到 (Daily Check-in)',
-    });
+    // Return a fake quiz instead of calling the AI
+    const quiz = fakeQuiz;
+    
     // Add a small delay to simulate network latency and show loading state
     await new Promise(resolve => setTimeout(resolve, 1000));
     
