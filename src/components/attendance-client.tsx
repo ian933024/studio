@@ -16,18 +16,16 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Download, Loader2, BookUser, Check, X, RotateCcw } from 'lucide-react';
-import type { Student, Quiz } from '@/types/index';
+import type { Student, Quiz, StudentData } from '@/types/index';
 import { getQuizAction } from '@/app/actions';
+import { db } from '@/lib/firebase';
+import { collection, doc, onSnapshot, setDoc, getDocs, writeBatch } from 'firebase/firestore';
 
-const initialStudents: Student[] = Array.from({ length: 30 }, (_, i) => ({
-  id: i + 1,
-  status: 'pending',
-}));
 
 type AnswerStatus = 'unanswered' | 'correct' | 'incorrect';
 
 export function AttendanceClient() {
-  const [students, setStudents] = useState<Student[]>(initialStudents);
+  const [students, setStudents] = useState<Student[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [quizState, setQuizState] = useState<'idle' | 'loading' | 'active' | 'finished' | 'error'>('idle');
@@ -36,8 +34,40 @@ export function AttendanceClient() {
   const [userAnswers, setUserAnswers] = useState<string[]>([]);
   const [answerStatus, setAnswerStatus] = useState<AnswerStatus>('unanswered');
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const { toast } = useToast();
+
+  const initializeStudents = async () => {
+    const studentsCollectionRef = collection(db, 'students');
+    const snapshot = await getDocs(studentsCollectionRef);
+    if (snapshot.empty) {
+      const batch = writeBatch(db);
+      const initialStudents: Student[] = Array.from({ length: 30 }, (_, i) => ({
+        id: i + 1,
+        status: 'pending',
+      }));
+      initialStudents.forEach((student) => {
+        const docRef = doc(db, 'students', String(student.id));
+        batch.set(docRef, { status: 'pending' });
+      });
+      await batch.commit();
+    }
+    setIsLoading(false);
+  };
+  
+  useEffect(() => {
+    initializeStudents();
+    const unsubscribe = onSnapshot(collection(db, "students"), (snapshot) => {
+        const studentsData: Student[] = snapshot.docs
+            .map(doc => ({ id: parseInt(doc.id, 10), ...(doc.data() as StudentData) }))
+            .sort((a, b) => a.id - b.id);
+        setStudents(studentsData);
+        setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     setCurrentTime(new Date());
@@ -116,9 +146,11 @@ export function AttendanceClient() {
     }, 1500);
   };
   
-  const handleQuizComplete = () => {
+  const handleQuizComplete = async () => {
     if (!selectedStudent) return;
-    setStudents(students.map(s => s.id === selectedStudent.id ? { ...s, status: 'completed', timestamp: new Date().toISOString() } : s));
+    const studentRef = doc(db, 'students', String(selectedStudent.id));
+    await setDoc(studentRef, { status: 'completed', timestamp: new Date().toISOString() });
+
     toast({
       title: '簽到成功！',
       description: `學生 ${selectedStudent.id} 已完成簽到。`,
@@ -154,8 +186,14 @@ export function AttendanceClient() {
     document.body.removeChild(link);
   };
   
-  const handleResetAll = () => {
-    setStudents(initialStudents);
+  const handleResetAll = async () => {
+    const batch = writeBatch(db);
+    students.forEach((student) => {
+        const docRef = doc(db, 'students', String(student.id));
+        batch.set(docRef, { status: 'pending' });
+    });
+    await batch.commit();
+
     toast({
       title: '重置成功',
       description: '所有學生的點名狀態已重置。',
@@ -165,6 +203,15 @@ export function AttendanceClient() {
   const currentQuestion = useMemo(() => {
     return quiz?.questions[currentQuestionIndex];
   }, [quiz, currentQuestionIndex]);
+
+  if (isLoading) {
+    return (
+        <div className="flex h-screen w-full flex-col items-center justify-center">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            <p className="mt-4 text-muted-foreground">正在連接資料庫並同步資料...</p>
+        </div>
+    )
+  }
 
   return (
     <div className="container mx-auto p-4 sm:p-6 lg:p-8 font-body">

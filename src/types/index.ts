@@ -8,4 +8,9 @@ export interface Student {
   timestamp?: string;
 }
 
+export interface StudentData {
+  status: StudentStatus;
+  timestamp?: string;
+}
+
 export interface Quiz extends GenerateQuizOutput {}

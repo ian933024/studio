@@ -36,6 +36,8 @@ const fakeQuiz: GenerateQuizOutput = {
 
 export async function getQuizAction(studentName: string): Promise<GenerateQuizOutput | { error: string }> {
   try {
+    // For testing, we use the fake quiz data.
+    // To enable AI-generated quizzes, uncomment the following line and comment out the line below it.
     // const quiz = await generateQuiz({ studentName });
     const quiz = fakeQuiz;
     
