@@ -10,6 +10,17 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
@@ -221,9 +232,27 @@ export function AttendanceClient() {
             <h1 className="text-4xl font-bold font-headline text-primary-foreground drop-shadow-sm" style={{color: 'hsl(var(--primary))'}}>每日小測驗</h1>
         </div>
         <div className="flex gap-2">
-          <Button onClick={handleResetAll} size="lg" variant="outline">
-            <RotateCcw className="mr-2 h-5 w-5" /> 重置點名
-          </Button>
+           <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button size="lg" variant="outline">
+                <RotateCcw className="mr-2 h-5 w-5" /> 重置點名
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>確定要重置點名嗎？</AlertDialogTitle>
+                <AlertDialogDescription>
+                  這個操作將會清除所有學生的簽到紀錄，此動作無法復原。
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
+                <AlertDialogAction onClick={handleResetAll} className={cn(
+                    'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                )}>確認重置</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <Button onClick={handleExport} size="lg">
             <Download className="mr-2 h-5 w-5" /> 匯出點名紀錄
           </Button>
