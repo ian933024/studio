@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -35,8 +35,17 @@ export function AttendanceClient() {
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [userAnswers, setUserAnswers] = useState<string[]>([]);
   const [answerStatus, setAnswerStatus] = useState<AnswerStatus>('unanswered');
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
   const { toast } = useToast();
+
+  useEffect(() => {
+    setCurrentTime(new Date());
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const resetQuiz = useCallback(() => {
     setSelectedStudent(null);
@@ -52,7 +61,7 @@ export function AttendanceClient() {
     if (student.status === 'completed') return;
     setSelectedStudent(student);
     setQuizState('loading');
-    const result = await getQuizAction(student.id);
+    const result = await getQuizAction(String(student.id));
     if ('error' in result) {
       setQuizState('error');
       toast({
@@ -72,17 +81,20 @@ export function AttendanceClient() {
       setSelectedAnswer(answer);
     }
   };
+  
+  const proceedToNextStep = useCallback(() => {
+    setAnswerStatus('unanswered');
+    setSelectedAnswer(null);
+    if (currentQuestionIndex < (quiz?.questions.length ?? 0) - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    } else {
+      setQuizState('finished');
+    }
+  }, [currentQuestionIndex, quiz?.questions.length]);
 
   const handleNextQuestion = () => {
     if (answerStatus !== 'unanswered') {
-      // Move to the next question
-      setAnswerStatus('unanswered');
-      setSelectedAnswer(null);
-      if (currentQuestionIndex < (quiz?.questions.length ?? 0) - 1) {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      } else {
-        setQuizState('finished');
-      }
+      proceedToNextStep();
       return;
     }
 
@@ -99,15 +111,8 @@ export function AttendanceClient() {
     const isCorrect = selectedAnswer === quiz?.questions[currentQuestionIndex].correctAnswer;
     setAnswerStatus(isCorrect ? 'correct' : 'incorrect');
 
-    // Wait a moment before moving to the next question or finishing
     setTimeout(() => {
-      setAnswerStatus('unanswered');
-      setSelectedAnswer(null);
-      if (currentQuestionIndex < (quiz?.questions.length ?? 0) - 1) {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-      } else {
-        setQuizState('finished');
-      }
+      proceedToNextStep();
     }, 1500);
   };
   
@@ -178,6 +183,17 @@ export function AttendanceClient() {
         </div>
       </header>
       <main>
+        <div className="text-center my-8">
+            {currentTime ? (
+              <p className="text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-bold text-primary-foreground drop-shadow-lg tabular-nums" style={{color: 'hsl(var(--primary))'}}>
+                {currentTime.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
+              </p>
+            ) : (
+                <div className="h-[96px] w-full flex justify-center items-center">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                </div>
+            )}
+        </div>
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-4">
           {students.map(student => (
             <Button
@@ -269,7 +285,10 @@ export function AttendanceClient() {
           <DialogFooter className="p-6 pt-0">
             {quizState === 'active' && (
               <Button onClick={handleNextQuestion} className="w-full" size="lg" disabled={answerStatus !== 'unanswered' && answerStatus !== 'finished'}>
-                {currentQuestionIndex === (quiz?.questions.length ?? 0) - 1 ? '完成測驗' : '下一題'}
+                {answerStatus === 'unanswered' 
+                  ? (currentQuestionIndex === (quiz?.questions.length ?? 0) - 1 ? '完成測驗' : '下一題')
+                  : '下一題'
+                }
               </Button>
             )}
             {quizState === 'finished' && (

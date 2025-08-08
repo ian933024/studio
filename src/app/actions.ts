@@ -34,10 +34,9 @@ const fakeQuiz: GenerateQuizOutput = {
 };
 
 
-export async function getQuizAction(studentId: number): Promise<GenerateQuizOutput | { error: string }> {
+export async function getQuizAction(studentName: string): Promise<GenerateQuizOutput | { error: string }> {
   try {
-    // Return a fake quiz instead of calling the AI
-    const quiz = fakeQuiz;
+    const quiz = await generateQuiz({ studentName });
     
     // Add a small delay to simulate network latency and show loading state
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -48,7 +47,7 @@ export async function getQuizAction(studentId: number): Promise<GenerateQuizOutp
     }
     return quiz;
   } catch (error) {
-    console.error('Error generating quiz for student', studentId, ':', error);
+    console.error('Error generating quiz for student', studentName, ':', error);
     return { error: '無法生成測驗，請稍後再試。' };
   }
 }
