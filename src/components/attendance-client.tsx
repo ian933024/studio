@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Download, Loader2, BookUser, Check, X } from 'lucide-react';
+import { Download, Loader2, BookUser, Check, X, RotateCcw } from 'lucide-react';
 import type { Student, Quiz } from '@/types/index';
 import { getQuizAction } from '@/app/actions';
 
@@ -122,6 +122,14 @@ export function AttendanceClient() {
     link.click();
     document.body.removeChild(link);
   };
+  
+  const handleResetAll = () => {
+    setStudents(initialStudents);
+    toast({
+      title: '重置成功',
+      description: '所有學生的點名狀態已重置。',
+    });
+  };
 
   const currentQuestion = useMemo(() => {
     return quiz?.questions[currentQuestionIndex];
@@ -134,9 +142,14 @@ export function AttendanceClient() {
             <BookUser className="h-10 w-10 text-primary" />
             <h1 className="text-4xl font-bold font-headline text-primary-foreground drop-shadow-sm" style={{color: 'hsl(var(--primary))'}}>點名達人</h1>
         </div>
-        <Button onClick={handleExport} size="lg">
-          <Download className="mr-2 h-5 w-5" /> 匯出點名紀錄
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={handleResetAll} size="lg" variant="outline">
+            <RotateCcw className="mr-2 h-5 w-5" /> 重置點名
+          </Button>
+          <Button onClick={handleExport} size="lg">
+            <Download className="mr-2 h-5 w-5" /> 匯出點名紀錄
+          </Button>
+        </div>
       </header>
       <main>
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-4">
