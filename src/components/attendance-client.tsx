@@ -24,6 +24,8 @@ const initialStudents: Student[] = Array.from({ length: 30 }, (_, i) => ({
   status: 'pending',
 }));
 
+type AnswerStatus = 'unanswered' | 'correct' | 'incorrect';
+
 export function AttendanceClient() {
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
@@ -32,6 +34,7 @@ export function AttendanceClient() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [userAnswers, setUserAnswers] = useState<string[]>([]);
+  const [answerStatus, setAnswerStatus] = useState<AnswerStatus>('unanswered');
 
   const { toast } = useToast();
 
@@ -42,6 +45,7 @@ export function AttendanceClient() {
     setCurrentQuestionIndex(0);
     setUserAnswers([]);
     setSelectedAnswer(null);
+    setAnswerStatus('unanswered');
   }, []);
 
   const handleStudentClick = async (student: Student) => {
@@ -64,10 +68,24 @@ export function AttendanceClient() {
   };
 
   const handleAnswerSelect = (answer: string) => {
-    setSelectedAnswer(answer);
+    if (answerStatus === 'unanswered') {
+      setSelectedAnswer(answer);
+    }
   };
 
   const handleNextQuestion = () => {
+    if (answerStatus !== 'unanswered') {
+      // Move to the next question
+      setAnswerStatus('unanswered');
+      setSelectedAnswer(null);
+      if (currentQuestionIndex < (quiz?.questions.length ?? 0) - 1) {
+        setCurrentQuestionIndex(currentQuestionIndex + 1);
+      } else {
+        setQuizState('finished');
+      }
+      return;
+    }
+
     if (!selectedAnswer) {
       toast({
         title: '請選擇答案',
@@ -76,15 +94,23 @@ export function AttendanceClient() {
       });
       return;
     }
+    
     setUserAnswers([...userAnswers, selectedAnswer]);
-    setSelectedAnswer(null);
-    if (currentQuestionIndex < (quiz?.questions.length ?? 0) - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-    } else {
-      setQuizState('finished');
-    }
-  };
+    const isCorrect = selectedAnswer === quiz?.questions[currentQuestionIndex].correctAnswer;
+    setAnswerStatus(isCorrect ? 'correct' : 'incorrect');
 
+    // Wait a moment before moving to the next question or finishing
+    setTimeout(() => {
+      setAnswerStatus('unanswered');
+      setSelectedAnswer(null);
+      if (currentQuestionIndex < (quiz?.questions.length ?? 0) - 1) {
+        setCurrentQuestionIndex(currentQuestionIndex + 1);
+      } else {
+        setQuizState('finished');
+      }
+    }, 1500);
+  };
+  
   const handleQuizComplete = () => {
     if (!selectedStudent) return;
     setStudents(students.map(s => s.id === selectedStudent.id ? { ...s, status: 'completed', timestamp: new Date().toISOString() } : s));
@@ -198,16 +224,37 @@ export function AttendanceClient() {
                 <Progress value={((currentQuestionIndex + 1) / (quiz?.questions.length ?? 5)) * 100} className="w-full" />
                 <p className="text-lg font-semibold text-center py-4">{currentQuestion.question}</p>
                 <RadioGroup value={selectedAnswer ?? ''} onValueChange={handleAnswerSelect} className="space-y-2">
-                  {currentQuestion.options.map((option, index) => (
-                    <Label
-                      key={index}
-                      htmlFor={`option-${index}`}
-                      className="flex items-center p-4 border rounded-md cursor-pointer hover:bg-muted/50 transition-colors has-[:checked]:bg-primary has-[:checked]:text-primary-foreground"
-                    >
-                      <RadioGroupItem value={option} id={`option-${index}`} className="sr-only" />
-                      <span className="ml-2 text-base">{option}</span>
-                    </Label>
-                  ))}
+                  {currentQuestion.options.map((option, index) => {
+                    const isSelected = selectedAnswer === option;
+                    const isCorrect = currentQuestion.correctAnswer === option;
+                    
+                    return (
+                        <Label
+                          key={index}
+                          htmlFor={`option-${index}`}
+                          className={cn(
+                            "flex items-center justify-between p-4 border rounded-md transition-colors",
+                            "cursor-pointer hover:bg-muted/50",
+                            isSelected && answerStatus === 'unanswered' && "bg-primary text-primary-foreground",
+                            answerStatus !== 'unanswered' && isCorrect && "bg-green-100 border-green-500 text-green-900",
+                            answerStatus === 'incorrect' && isSelected && "bg-red-100 border-red-500 text-red-900",
+                            answerStatus !== 'unanswered' && "cursor-not-allowed"
+                          )}
+                        >
+                          <div className="flex items-center">
+                            <RadioGroupItem 
+                              value={option} 
+                              id={`option-${index}`} 
+                              className="sr-only" 
+                              disabled={answerStatus !== 'unanswered'}
+                            />
+                            <span className="ml-2 text-base">{option}</span>
+                          </div>
+                          {answerStatus !== 'unanswered' && isCorrect && <Check className="h-5 w-5 text-green-600" />}
+                          {answerStatus === 'incorrect' && isSelected && <X className="h-5 w-5 text-red-600" />}
+                        </Label>
+                    );
+                  })}
                 </RadioGroup>
               </div>
             )}
@@ -221,7 +268,7 @@ export function AttendanceClient() {
           </div>
           <DialogFooter className="p-6 pt-0">
             {quizState === 'active' && (
-              <Button onClick={handleNextQuestion} className="w-full" size="lg">
+              <Button onClick={handleNextQuestion} className="w-full" size="lg" disabled={answerStatus !== 'unanswered' && answerStatus !== 'finished'}>
                 {currentQuestionIndex === (quiz?.questions.length ?? 0) - 1 ? '完成測驗' : '下一題'}
               </Button>
             )}
