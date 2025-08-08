@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: '點名達人',
+  title: '每日小測驗',
   description: 'An interactive classroom attendance web app for students to self-check-in.',
 };
 
