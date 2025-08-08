@@ -2,14 +2,14 @@
 import { initializeApp, getApp, getApps } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 
-// TODO: Replace with your actual Firebase project configuration
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBTwyP_8h010oPhn2d77y5lI3WDYozzWA8",
+  authDomain: "naming-31b8c.firebaseapp.com",
+  projectId: "naming-31b8c",
+  storageBucket: "naming-31b8c.appspot.com",
+  messagingSenderId: "398689067130",
+  appId: "1:398689067130:web:c658fab2c565abbc5d1bc3",
+  measurementId: "G-JSEDMT9LEH"
 };
 
 // Initialize Firebase
